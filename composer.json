@@ -1,0 +1,51 @@
+{
+    "name": "jhemmmm/laravel-worker-mail-relay",
+    "description": "Send Laravel mail through any SMTP provider from a Cloudflare Worker.",
+    "keywords": ["laravel", "mail", "smtp", "cloudflare", "workers", "relay"],
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://github.com/jhemmmm/laravel-worker-mail-relay",
+    "support": {
+        "issues": "https://github.com/jhemmmm/laravel-worker-mail-relay/issues",
+        "source": "https://github.com/jhemmmm/laravel-worker-mail-relay"
+    },
+    "require": {
+        "php": "^8.4",
+        "illuminate/console": "^12.0||^13.0",
+        "illuminate/http": "^12.0||^13.0",
+        "illuminate/mail": "^12.0||^13.0",
+        "illuminate/support": "^12.0||^13.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0||^11.0",
+        "phpunit/phpunit": "^11.5||^12.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Jhemmmm\\MailRelay\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Jhemmmm\\MailRelay\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Jhemmmm\\MailRelay\\MailRelayServiceProvider"
+            ]
+        }
+    },
+    "scripts": {
+        "test": [
+            "phpunit",
+            "node --test worker/"
+        ]
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
