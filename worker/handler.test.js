@@ -34,7 +34,7 @@ const b64 = (text) => Buffer.from(text, 'utf8').toString('base64');
 
 // A scripted SMTP server behind a fake cloudflare:sockets connect(). `override(line)` may return a
 // reply string, null for silence, or undefined for the default reply. `chunk` splits replies into N-byte pieces.
-function fakeSmtp({ ehlo = ['250-smtp.example.com', '250-AUTH PLAIN LOGIN', '250 SIZE 1000'], ehloBeforeTls = ehlo, override = () => undefined, chunk } = {}) {
+function fakeSmtp({ ehlo = ['250-smtp.example.com', '250-AUTH PLAIN LOGIN', '250 SIZE 1000'], ehloBeforeTls = ehlo, override = () => undefined, chunk, hangingClose = false } = {}) {
   const server = { connects: [], lines: [], data: null, closed: 0 };
   let login = 0;
 
@@ -94,9 +94,10 @@ function fakeSmtp({ ehlo = ['250-smtp.example.com', '250-AUTH PLAIN LOGIN', '250
       readable,
       writable,
       push,
-      close: () => server.closed++,
+      close: () => (server.closed++, hangingClose ? new Promise(() => {}) : Promise.resolve()),
       startTls() {
         assert.equal(options.secureTransport, 'starttls', 'startTls() needs secureTransport: starttls');
+        assert.ok(!readable.locked && !writable.locked, 'startTls() needs the streams unlocked');
         server.lines.push('<tls>');
         return socket(options, true);
       },
@@ -231,4 +232,12 @@ test('request checks run before any SMTP', async () => {
   assert.equal((await handle(request(payload({ raw: '' })), env(), noConnect)).status, 400);
   assert.equal((await handle(request('{not json'), env(), noConnect)).status, 400);
   assert.equal((await handle(request(JSON.stringify({ from: 'a@example.com', to: ['b@example.com'], raw: '%%%' })), env(), noConnect)).status, 400);
+});
+
+test('a close() that never settles does not hold back the reply', async () => {
+  const smtp = fakeSmtp({ hangingClose: true });
+  const res = await handle(request(), env(), smtp.connect);
+
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.equal(smtp.closed, 1);
 });

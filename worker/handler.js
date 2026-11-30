@@ -169,6 +169,9 @@ async function deliver({ from, to, message }, env, connect) {
         throw new SmtpError('SMTP starttls: server does not offer STARTTLS, refusing to send the login unencrypted');
       }
       await command('starttls', 'STARTTLS', 220);
+      // startTls() takes over the streams, so they have to be unlocked first.
+      reader.releaseLock();
+      writer.releaseLock();
       socket = socket.startTls();
       reader = socket.readable.getReader();
       writer = socket.writable.getWriter();
@@ -198,8 +201,7 @@ async function deliver({ from, to, message }, env, connect) {
     if (e instanceof SmtpError || e instanceof SmtpTimeout) throw e;
     throw new SmtpError(`SMTP ${step}: ${e.message}`);
   } finally {
-    try {
-      await socket.close();
-    } catch {}
+    // Not awaited: close() can wait on the server, and the reply shouldn't.
+    socket.close().catch(() => {});
   }
 }
